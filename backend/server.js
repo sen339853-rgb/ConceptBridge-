@@ -7,6 +7,7 @@ import mongoose from "mongoose";
 import authRoutes from "./routes/auth.js";
 
 dotenv.config();
+console.log("JWT SECRET AVAILABLE:", Boolean(process.env.JWT_SECRET));
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => console.log("MongoDB Connected Successfully"))
   .catch((error) => console.error("MongoDB Connection Error:", error.message));
@@ -69,6 +70,74 @@ app.post("/api/explain", async (req, res) => {
     });
   }
 });
+
+// AI Knowledge Map endpoint
+app.post("/api/knowledge-map", async (req, res) => {
+  try {
+    const { subject } = req.body;
+
+    if (!subject || typeof subject !== "string" || !subject.trim()) {
+      return res.status(400).json({
+        error: "Please provide a subject.",
+      });
+    }
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.5-flash-lite",
+      contents: `
+Create a learning roadmap for the college subject "${subject}".
+
+Return ONLY valid JSON in this exact structure:
+{
+  "topics": [
+    {
+      "id": "1",
+      "title": "Topic name",
+      "description": "Short description",
+      "level": 1,
+      "prerequisites": []
+    }
+  ]
+}
+
+Requirements:
+- Generate 8 to 12 topics.
+- Include foundational topics first.
+- Arrange topics in a logical learning order.
+- Use unique IDs as strings.
+- Prerequisites must contain IDs of earlier topics.
+- Keep descriptions simple.
+- Return JSON only, without markdown.
+      `,
+    });
+
+    const rawText = response.text.trim();
+    const cleanedText = rawText
+      .replace(/^```json\s*/i, "")
+      .replace(/^```\s*/i, "")
+      .replace(/\s*```$/, "");
+
+    const mapData = JSON.parse(cleanedText);
+
+    if (!Array.isArray(mapData.topics)) {
+      throw new Error("Invalid Knowledge Map format.");
+    }
+
+    res.json({
+      success: true,
+      subject,
+      topics: mapData.topics,
+    });
+
+  } catch (error) {
+    console.error("Knowledge Map Error:", error.message);
+
+    res.status(500).json({
+      error: "Unable to generate Knowledge Map. Please try again.",
+    });
+  }
+});
+console.log("KNOWLEDGE MAP ROUTE LOADED");
 
 const PORT = process.env.PORT || 5000;
 
