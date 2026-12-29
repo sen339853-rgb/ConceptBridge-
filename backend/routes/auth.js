@@ -1,7 +1,7 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import Student from "../models/Student.js";
+import Student from "../models/student.js";
 
 const router = express.Router();router.post
 console.log("AUTH ROUTES LOADED");
