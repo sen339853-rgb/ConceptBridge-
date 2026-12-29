@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import Student from "../models/student.js";
 
-const router = express.Router();router.post
+const router = express.Router();
 console.log("AUTH ROUTES LOADED");
 
 // STUDENT REGISTRATION

@@ -26,7 +26,16 @@ function App() {
   const [mapLoading, setMapLoading] = useState(false);
   const [mapError, setMapError] = useState("");
   const [selectedConcept, setSelectedConcept] = useState(null);
-
+// QUIZ PORTAL
+const [quizSubject, setQuizSubject] = useState("");
+const [quizTopic, setQuizTopic] = useState("");
+const [quizDifficulty, setQuizDifficulty] = useState("Medium");
+const [quizQuestions, setQuizQuestions] = useState([]);
+const [quizAnswers, setQuizAnswers] = useState([]);
+const [quizId, setQuizId] = useState("");
+const [quizResult, setQuizResult] = useState(null);
+const [quizLoading, setQuizLoading] = useState(false);
+const [quizError, setQuizError] = useState("");
   // LOGIN AND SIGNUP
   const handleAuth = async (e) => {
     e.preventDefault();
@@ -178,6 +187,94 @@ function App() {
       setMapLoading(false);
     }
   };
+  // GENERATE STUDENT QUIZ
+const generateQuiz = async () => {
+  if (!quizSubject.trim() || !quizTopic.trim()) {
+    setQuizError("Please enter both subject and topic.");
+    return;
+  }
+
+  setQuizLoading(true);
+  setQuizError("");
+  setQuizResult(null);
+  setQuizQuestions([]);
+
+  try {
+    const token = localStorage.getItem("studentToken");
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/quiz/generate`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          subject: quizSubject,
+          topic: quizTopic,
+          difficulty: quizDifficulty,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Quiz generation failed.");
+    }
+
+    setQuizId(data.quizId);
+    setQuizQuestions(data.questions);
+    setQuizAnswers(Array(data.questions.length).fill(""));
+  } catch (err) {
+    setQuizError(err.message);
+  } finally {
+    setQuizLoading(false);
+  }
+};
+// SUBMIT STUDENT QUIZ
+const submitQuiz = async () => {
+  if (quizAnswers.some((answer) => !answer)) {
+    setQuizError("Please answer all questions before submitting.");
+    return;
+  }
+
+  setQuizLoading(true);
+  setQuizError("");
+
+  try {
+    const token = localStorage.getItem("studentToken");
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/quiz/submit`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          quizId,
+          answers: quizAnswers,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Quiz submission failed.");
+    }
+
+    setQuizResult(data);
+    setQuizQuestions([]);
+  } catch (err) {
+    setQuizError(err.message);
+  } finally {
+    setQuizLoading(false);
+  }
+};
 
   // REUSABLE NAVIGATION
   const goToAuth = (selectedPage) => {
@@ -578,10 +675,11 @@ function App() {
 
       <div className="dashboard-grid">
         {[
-          "AI Concept Explainer",
-          "Interactive Knowledge Maps",
-          "My Learning Space",
-        ].map((item) => (
+  "AI Concept Explainer",
+  "Interactive Knowledge Maps",
+  "My Learning Space",
+  "Quiz Portal"
+].map((item) => (
           <div className="dashboard-card" key={item}>
             <span>✦</span>
             <h3>{item}</h3>
@@ -665,6 +763,84 @@ function App() {
             >
               Close
             </button>
+          </div>
+        )}
+      </section>
+            <section className="tool-section">
+        <h2>✦ Student Quiz Portal</h2>
+        <p>Test your understanding with AI-generated quizzes.</p>
+
+        <input
+          className="tool-input"
+          value={quizSubject}
+          onChange={(e) => setQuizSubject(e.target.value)}
+          placeholder="Enter subject (e.g. Computer Science)"
+        />
+
+        <input
+          className="tool-input"
+          value={quizTopic}
+          onChange={(e) => setQuizTopic(e.target.value)}
+          placeholder="Enter topic (e.g. Data Structures)"
+        />
+
+        <select
+          className="tool-input"
+          value={quizDifficulty}
+          onChange={(e) => setQuizDifficulty(e.target.value)}
+        >
+          <option value="Easy">Easy</option>
+          <option value="Medium">Medium</option>
+          <option value="Hard">Hard</option>
+        </select>
+
+        <button
+          className="primary-btn"
+          onClick={generateQuiz}
+          disabled={quizLoading}
+        >
+          {quizLoading ? "Generating Quiz..." : "Generate Quiz"}
+        </button>
+
+        {quizError && <p className="error-message">{quizError}</p>}
+
+        {quizQuestions.map((question, index) => (
+          <div className="result-card" key={index}>
+            <h3>{index + 1}. {question.question}</h3>
+
+            {question.options.map((option, optionIndex) => (
+              <label key={optionIndex} style={{ display: "block", margin: "10px 0" }}>
+                <input
+                  type="radio"
+                  name={`question-${index}`}
+                  checked={quizAnswers[index] === option}
+                  onChange={() => {
+                    const updatedAnswers = [...quizAnswers];
+                    updatedAnswers[index] = option;
+                    setQuizAnswers(updatedAnswers);
+                  }}
+                />
+                {" "}{option}
+              </label>
+            ))}
+          </div>
+        ))}
+
+        {quizQuestions.length > 0 && (
+          <button
+            className="primary-btn"
+            onClick={submitQuiz}
+            disabled={quizLoading}
+          >
+            Submit Quiz
+          </button>
+        )}
+
+        {quizResult && (
+          <div className="result-card">
+            <h3>Quiz Result</h3>
+            <p>Score: {quizResult.score} / {quizResult.totalQuestions}</p>
+            <p>Percentage: {quizResult.percentage}%</p>
           </div>
         )}
       </section>

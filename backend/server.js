@@ -5,7 +5,7 @@ import dotenv from "dotenv";
 import { GoogleGenAI } from "@google/genai";
 import mongoose from "mongoose";
 import authRoutes from "./routes/auth.js";
-
+import quizRoutes from "./routes/quiz.js";
 dotenv.config();
 console.log("JWT SECRET AVAILABLE:", Boolean(process.env.JWT_SECRET));
 mongoose.connect(process.env.MONGODB_URI)
@@ -21,6 +21,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use("/api/auth", authRoutes);
+app.use("/api/quiz", quizRoutes);
 app.post("/api/auth/register", (req, res) => {
   res.json({ message: "DIRECT REGISTER ROUTE WORKS" });
 });
