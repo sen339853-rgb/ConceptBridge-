@@ -4,7 +4,7 @@ import "./App.css";
 import ReactMarkdown from "react-markdown";
 import ReactFlow, { Background, Controls } from "reactflow";
 import "reactflow/dist/style.css";
-
+const API_BASE_URL = "https://conceptbridge-1.onrender.com";
 function App() {
   const [page, setPage] = useState("home");
   const [student, setStudent] = useState(null);
