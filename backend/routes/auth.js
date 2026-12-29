@@ -68,6 +68,7 @@ router.post("/register", async (req, res) => {
 // STUDENT LOGIN
 router.post("/login", async (req, res) => {
   try {
+    console.log("LOGIN ROUTE HIT");
     const { email, password } = req.body;
 
     if (!email?.trim() || !password) {
@@ -79,6 +80,7 @@ router.post("/login", async (req, res) => {
     const student = await Student.findOne({
       email: email.trim().toLowerCase(),
     });
+    console.log("STUDENT LOOKUP COMPLETED");
 
     if (!student) {
       return res.status(401).json({
@@ -90,6 +92,7 @@ router.post("/login", async (req, res) => {
       password,
       student.password
     );
+    console.log("PASSWORD CHECK COMPLETED");
 
     if (!isPasswordValid) {
       return res.status(401).json({
@@ -102,6 +105,7 @@ router.post("/login", async (req, res) => {
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
+    console.log("JWT SIGNING STARTED");
 
     res.json({
       token,
