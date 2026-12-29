@@ -45,7 +45,7 @@ function App() {
           : { email, password };
 
       const response = await fetch(
-        `https://conceptbridge-1.onrender.com`,
+  `${API_BASE_URL}${endpoint}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -90,7 +90,7 @@ function App() {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/explain",
+        `${API_BASE_URL}/api/explain`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -126,7 +126,7 @@ function App() {
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/knowledge-map",
+        `${API_BASE_URL}/api/knowledge-map`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
