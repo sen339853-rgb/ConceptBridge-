@@ -2,8 +2,6 @@
 import { useState } from "react";
 import "./App.css";
 import ReactMarkdown from "react-markdown";
-import ReactFlow, { Background, Controls } from "reactflow";
-import "reactflow/dist/style.css";
 const API_BASE_URL = "https://conceptbridge-1.onrender.com";
 function App() {
   const [page, setPage] = useState("home");
@@ -149,38 +147,15 @@ const [quizError, setQuizError] = useState("");
         throw new Error(data.error || "Unable to generate map.");
       }
 
-      const nodes = data.topics.map((item, index) => ({
-        id: item.id,
-        position: {
-          x: (index % 3) * 260,
-          y: Math.floor(index / 3) * 150,
-        },
-        data: {
-          label: item.title,
-          description: item.description,
-        },
-        style: {
-          background: "#ffffff",
-          color: "#17365d",
-          border: "1px solid #3984d6",
-          borderRadius: "12px",
-          padding: "12px",
-          width: 190,
-        },
-      }));
+      const linkedList = data.topics.map((item, index) => ({
+  id: item.id,
+  title: item.title,
+  description: item.description,
+  nextId: data.topics[index + 1]?.id || null,
+}));
 
-      const edges = data.topics.flatMap((item) =>
-        (item.prerequisites || []).map((prerequisite) => ({
-          id: `${prerequisite}-${item.id}`,
-          source: prerequisite,
-          target: item.id,
-          animated: true,
-          style: { stroke: "#3984d6" },
-        }))
-      );
-
-      setMapNodes(nodes);
-      setMapEdges(edges);
+setMapNodes(linkedList);
+setMapEdges([]);
     } catch (err) {
       setMapError(err.message);
     } finally {
@@ -737,21 +712,32 @@ const submitQuiz = async () => {
 
         {mapError && <p className="error-message">{mapError}</p>}
 
-        {mapNodes.length > 0 && (
-          <div className="knowledge-map">
-            <ReactFlow
-              nodes={mapNodes}
-              edges={mapEdges}
-              fitView
-              onNodeClick={(event, node) =>
-                setSelectedConcept(node.data)
-              }
-            >
-              <Background color="#dbeafe" />
-              <Controls />
-            </ReactFlow>
-          </div>
-        )}
+       {mapNodes.length > 0 && (
+  <div className="knowledge-map-list">
+    <p><strong>HEAD</strong></p>
+
+    {mapNodes.map((item, index) => (
+      <div key={item.id} style={{ textAlign: "center", margin: "15px 0" }}>
+        <div
+          className="result-card"
+          onClick={() =>
+            setSelectedConcept({
+              label: item.title,
+              description: item.description,
+            })
+          }
+        >
+          <h3>{item.title}</h3>
+          <p>{item.description}</p>
+        </div>
+
+        <p style={{ color: "#3984d6", fontWeight: "bold" }}>
+          {item.nextId ? "↓ NEXT" : "↓ NULL (End of List)"}
+        </p>
+      </div>
+    ))}
+  </div>
+)}
 
         {selectedConcept && (
           <div className="result-card">
